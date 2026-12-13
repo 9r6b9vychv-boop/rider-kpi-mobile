@@ -525,7 +525,8 @@ const ALIAS_MAP = {
 
 const NOISE_WORDS = new Set([
   "tp", "hcm", "tphcm", "ho", "chi", "minh", "viet", "nam", "vn",
-  "quan", "phuong", "duong", "hem", "so", "nha", "kp", "khu", "pho"
+  "quan", "phuong", "duong", "hem", "so", "nha", "kp", "khu", "pho",
+  "ma", "don", "hang", "nang", "den", "tu", "nguoi", "nhan", "gui", "sdt"
 ]);
 
 let DATA = { generatedAt: "", totalAddresses: 0, totalRiders: 0, riders: [], rows: [] };
@@ -732,16 +733,21 @@ function filterAndScoreAddresses() {
     }
 
     let matched = 0;
+    let numMatched = 0;
     for (const t of useTokens) {
-      if (item.norm.includes(t)) matched++;
+      if (t.length < 2 && !/^\d+$/.test(t)) continue;
+      if (item.norm.includes(t)) {
+        matched++;
+        if (/^\d+$/.test(t)) numMatched++;
+      }
     }
 
-    // If short query (<= 4 words), require all tokens; if pasted long address (> 4 words), allow >= 60% match
-    const minReq = useTokens.length <= 4 ? useTokens.length : Math.max(2, Math.ceil(useTokens.length * 0.55));
+    // Short typed query (<= 4 words): require all tokens; long pasted/OCR text: require >= 2 meaningful tokens
+    const minReq = useTokens.length <= 4 ? useTokens.length : 2;
     if (matched >= minReq) {
-      let score = matched * 10;
-      if (matched === useTokens.length) score += 50;
-      if (item.normAddr.includes(normText(qRaw))) score += 40;
+      let score = matched * 12 + numMatched * 15;
+      if (matched === useTokens.length) score += 60;
+      if (item.normAddr.includes(normText(qRaw))) score += 50;
       results.push({ item, score });
     }
   }
@@ -1011,11 +1017,21 @@ function enhanceCanvasForOcr(canvas) {
 }
 
 function cleanOcrAddress(raw) {
-  return String(raw || "")
+  let s = String(raw || "")
     .replace(/[\r\n]+/g, " ")
-    .replace(/[|_~`^*•·]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/[|_~`^*•·„"“”'’@!]+/g, " ")
+    .replace(/\b(?:SPXVN|VN)\w{6,}\b/gi, " ")
+    .replace(/\b\d{2,}[A-Z0-9]{6,}\b/gi, " ")
+    .replace(/\b\d{8,}\b/g, " ");
+
+  const denMatch = s.match(/(?:Đến|Den|Địa chỉ|Dia chi)\s*[:.]?\s*(.+)$/i);
+  if (denMatch && denMatch[1] && denMatch[1].trim().length > 8) {
+    s = denMatch[1];
+  } else {
+    s = s.replace(/Mã\s*đơn\s*(?:hàng|nàng)?\s*[:.]?/gi, " ");
+  }
+
+  return s.replace(/\s+/g, " ").trim();
 }
 
 function applyOcrQuery(text) {

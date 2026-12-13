@@ -1,4 +1,4 @@
-const CACHE_NAME = "rider-route-pwa-v1";
+const CACHE_NAME = "rider-route-pwa-v2";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./data.json"];
 
 self.addEventListener("install", (event) => {
@@ -20,17 +20,17 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith("/data.json") || url.pathname.endsWith("data.json")) {
+  if (url.pathname.endsWith("/data.json") || url.pathname.endsWith("data.json") || url.pathname.endsWith("/") || url.pathname.endsWith("index.html")) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
           if (res && res.ok) {
             const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put("./data.json", clone)).catch(() => {});
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, clone)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match("./data.json"))
+        .catch(() => caches.match(event.request))
     );
     return;
   }

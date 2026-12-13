@@ -460,7 +460,8 @@
       <span>🔍</span>
       <input type="search" id="qInput" placeholder="Nhập địa chỉ, tên đường, PUP, shop, Rider, Zone..." autocomplete="off">
       <button class="clear-btn" id="clearBtn" title="Xoá">✕</button>
-      <button class="scan-trigger" id="scanBtn" title="Quét địa chỉ trên tem bằng Camera">📷 Quét ĐC</button>
+      <button class="scan-trigger" id="pasteBtn" title="Dán nhanh từ Clipboard" style="background:#eff6ff;color:#2563eb;">📋 Dán</button>
+      <button class="scan-trigger" id="scanBtn" title="Quét địa chỉ trên tem bằng Camera">📷 Quét</button>
     </div>
     <div class="tabs">
       <button class="tab-btn active" id="tabAddr">🗺️ Dò địa chỉ / Tuyến</button>
@@ -964,6 +965,16 @@ function init() {
   document.getElementById("tabRider").onclick = () => { STATE.tab = "rider"; updateTabs(); render(); };
   document.getElementById("filterReset").onclick = () => { STATE.riderId = ""; STATE.limit = PAGE_SIZE; render(); };
   document.getElementById("syncBtn").onclick = () => syncFromServer(true);
+  document.getElementById("pasteBtn").onclick = async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (!txt || !txt.trim()) { showToast("⚠️ Clipboard đang trống"); return; }
+      applyOcrQuery(txt);
+    } catch (e) {
+      qInput.focus();
+      showToast("Chạm giữ ô tìm kiếm → chọn Dán (Paste)");
+    }
+  };
   initScanner();
 
   syncFromServer(false);

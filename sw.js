@@ -1,4 +1,4 @@
-const CACHE_NAME = "rider-route-pwa-v2";
+const CACHE_NAME = "rider-route-pwa-v3";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./data.json"];
 
 self.addEventListener("install", (event) => {

@@ -952,6 +952,13 @@ function init() {
       render();
     }, 120);
   });
+  qInput.addEventListener("paste", (e) => {
+    const pasted = (e.clipboardData || window.clipboardData)?.getData("text");
+    if (pasted && (/[\r\n]/.test(pasted) || /Đến:|Mã đơn|Mã vận đơn/i.test(pasted))) {
+      e.preventDefault();
+      applyOcrQuery(pasted);
+    }
+  });
   clearBtn.onclick = () => {
     qInput.value = "";
     clearBtn.classList.remove("show");
@@ -968,12 +975,34 @@ function init() {
   document.getElementById("pasteBtn").onclick = async () => {
     try {
       const txt = await navigator.clipboard.readText();
-      if (!txt || !txt.trim()) { showToast("⚠️ Clipboard đang trống"); return; }
-      applyOcrQuery(txt);
-    } catch (e) {
-      qInput.focus();
-      showToast("Chạm giữ ô tìm kiếm → chọn Dán (Paste)");
-    }
+      if (txt && txt.trim()) {
+        applyOcrQuery(txt);
+        return;
+      }
+    } catch (e) {}
+    // Fallback for iOS PWA when readText() is blocked: open 1-tap paste box
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;";
+    box.innerHTML = `
+      <div style="width:100%;max-width:400px;background:#fff;border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,0.25);">
+        <div style="font-weight:700;font-size:15px;margin-bottom:8px;">📋 Dán địa chỉ từ iPhone</div>
+        <textarea id="iosPasteArea" rows="4" placeholder="Chạm vào đây → chọn Dán (Paste)..." style="width:100%;padding:10px;border:1.5px solid #ee4d2d;border-radius:10px;font-size:14px;outline:none;"></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+          <button id="iosPasteCancel" class="act-btn" style="padding:8px 14px;">Đóng</button>
+          <button id="iosPasteGo" class="act-btn" style="padding:8px 16px;background:#ee4d2d;color:#fff;border-color:#ee4d2d;">🔍 Dò tuyến</button>
+        </div>
+      </div>`;
+    document.body.appendChild(box);
+    const ta = document.getElementById("iosPasteArea");
+    ta.focus();
+    const finish = () => {
+      const val = ta.value;
+      box.remove();
+      if (val && val.trim()) applyOcrQuery(val);
+    };
+    ta.addEventListener("input", () => { if (ta.value.trim().length > 4) setTimeout(finish, 80); });
+    document.getElementById("iosPasteCancel").onclick = () => box.remove();
+    document.getElementById("iosPasteGo").onclick = finish;
   };
   initScanner();
 
@@ -1030,20 +1059,31 @@ function enhanceCanvasForOcr(canvas) {
 
 function cleanOcrAddress(raw) {
   let s = String(raw || "")
-    .replace(/[\r\n]+/g, " ")
     .replace(/[|_~`^*•·„"“”'’@!]+/g, " ")
     .replace(/\b(?:SPXVN|VN)\w{6,}\b/gi, " ")
     .replace(/\b\d{2,}[A-Z0-9]{6,}\b/gi, " ")
     .replace(/\b\d{8,}\b/g, " ");
 
-  const denMatch = s.match(/(?:Đến|Den|Địa chỉ|Dia chi)\s*[:.]?\s*(.+)$/i);
+  const denMatch = s.match(/(?:Đến|Den|Địa chỉ|Dia chi)\s*[:.]?\s*([\s\S]+)$/i);
   if (denMatch && denMatch[1] && denMatch[1].trim().length > 8) {
     s = denMatch[1];
-  } else {
-    s = s.replace(/Mã\s*đơn\s*(?:hàng|nàng)?\s*[:.]?/gi, " ");
   }
 
-  return s.replace(/\s+/g, " ").trim();
+  const lines = s.split(/[\r\n]+/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 1) {
+    const addrLines = lines.filter((l) => {
+      if (/^(?:Mã\s*(?:đơn|vận\s*đơn)|Từ|Đến)\b/i.test(l)) return false;
+      const hasAddrCue = /\d|\/|\b(?:số|đường|phường|quận|xã|huyện|hẻm|chung\s*cư|tòa|tp|hcm|gò\s*vấp|phú\s*nhuận|tân\s*bình|hạnh\s*thông)\b/i.test(l);
+      return hasAddrCue;
+    });
+    if (addrLines.length) s = addrLines.join(" ");
+    else s = lines.join(" ");
+  }
+
+  return s
+    .replace(/Mã\s*(?:vận\s*)?đơn\s*(?:hàng|nàng)?\s*[:.]?/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function applyOcrQuery(text) {

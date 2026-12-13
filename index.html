@@ -707,9 +707,9 @@ function escHtml(s) {
 function filterAndScoreAddresses() {
   const qRaw = STATE.q.trim();
   const qUpper = qRaw.toUpperCase();
-  const tokens = expandQueryTokens(qRaw);
-  const meaningfulTokens = tokens.filter((t) => !NOISE_WORDS.has(t));
-  const useTokens = meaningfulTokens.length ? meaningfulTokens : tokens;
+  const rawTokens = expandQueryTokens(qRaw);
+  const meaningfulTokens = Array.from(new Set(rawTokens.filter((t) => !NOISE_WORDS.has(t))));
+  const useTokens = meaningfulTokens.length ? meaningfulTokens : Array.from(new Set(rawTokens));
 
   let results = [];
   for (let i = 0; i < INDEX.rows.length; i++) {
@@ -997,6 +997,7 @@ function getOcrWorker(onStatus) {
         }
       }
     });
+    await worker.setParameters({ tessedit_pageseg_mode: "6" });
     return worker;
   })().catch((err) => {
     ocrWorkerPromise = null;
@@ -1009,14 +1010,9 @@ function enhanceCanvasForOcr(canvas) {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const d = img.data;
-  const contrast = 1.25;
-  const intercept = 128 * (1 - contrast);
   for (let i = 0; i < d.length; i += 4) {
-    const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-    let v = gray * contrast + intercept;
-    if (v < 0) v = 0;
-    else if (v > 255) v = 255;
-    d[i] = d[i + 1] = d[i + 2] = v;
+    const gray = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+    d[i] = d[i + 1] = d[i + 2] = gray;
   }
   ctx.putImageData(img, 0, 0);
 }
@@ -1158,12 +1154,20 @@ function initScanner() {
       const sw = Math.min(vw - sx, Math.round(gw));
       const sh = Math.min(vh - sy, Math.round(gh));
 
+      const pad = 24;
+      const targetW = Math.max(sw, 1100);
+      const up = targetW / sw;
+      const drawW = Math.round(sw * up);
+      const drawH = Math.round(sh * up);
       const canvas = document.createElement("canvas");
-      const up = sw < 700 ? 1.5 : 1;
-      canvas.width = Math.round(sw * up);
-      canvas.height = Math.round(sh * up);
+      canvas.width = drawW + pad * 2;
+      canvas.height = drawH + pad * 2;
       const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(video, sx, sy, sw, sh, pad, pad, drawW, drawH);
       enhanceCanvasForOcr(canvas);
 
       const worker = await getOcrWorker((msg) => { statusEl.textContent = msg; });

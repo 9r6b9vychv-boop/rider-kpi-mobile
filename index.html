@@ -329,6 +329,116 @@
   }
   .toast.show { display: block; }
   .hide { display: none !important; }
+  .scan-trigger {
+    border: none;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .scan-trigger:active { transform: scale(0.96); }
+  .scan-modal {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    color: #fff;
+  }
+  .scan-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: rgba(0,0,0,0.75);
+    z-index: 2;
+  }
+  .scan-view {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #111;
+  }
+  .scan-view video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .scan-guide {
+    position: absolute;
+    width: 88%;
+    max-width: 440px;
+    height: 130px;
+    border: 2.5px solid #ff7337;
+    border-radius: 12px;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0.52);
+    pointer-events: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 6px;
+  }
+  .scan-guide span {
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+    font-size: 11.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .scan-bottom {
+    background: rgba(0,0,0,0.85);
+    padding: 12px 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 2;
+  }
+  .scan-status {
+    text-align: center;
+    font-size: 12.5px;
+    color: #e5e7eb;
+    min-height: 18px;
+  }
+  .scan-btns {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+  }
+  .scan-cap {
+    flex: 1;
+    max-width: 220px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 12px 16px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .scan-cap:disabled { opacity: 0.6; cursor: wait; }
+  .scan-sub-btn {
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.28);
+    padding: 10px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -350,6 +460,7 @@
       <span>🔍</span>
       <input type="search" id="qInput" placeholder="Nhập địa chỉ, tên đường, PUP, shop, Rider, Zone..." autocomplete="off">
       <button class="clear-btn" id="clearBtn" title="Xoá">✕</button>
+      <button class="scan-trigger" id="scanBtn" title="Quét địa chỉ trên tem bằng Camera">📷 Quét ĐC</button>
     </div>
     <div class="tabs">
       <button class="tab-btn active" id="tabAddr">🗺️ Dò địa chỉ / Tuyến</button>
@@ -367,6 +478,30 @@
 </main>
 
 <div class="toast" id="toast"></div>
+
+<div class="scan-modal hide" id="scanModal">
+  <div class="scan-top">
+    <span style="font-weight:700;font-size:15px;">📷 Quét địa chỉ trên tem hàng</span>
+    <button class="scan-sub-btn" id="scanCloseBtn" style="padding:6px 12px;">✕ Đóng</button>
+  </div>
+  <div class="scan-view" id="scanView">
+    <video id="scanVideo" playsinline autoplay muted></video>
+    <div class="scan-guide" id="scanGuide">
+      <span>Đưa phần ĐỊA CHỈ trên tem vào khung cam</span>
+    </div>
+  </div>
+  <div class="scan-bottom">
+    <div class="scan-status" id="scanStatus">Căn chỉnh địa chỉ vào khung rồi bấm Chụp &amp; Đọc</div>
+    <div class="scan-btns">
+      <button class="scan-sub-btn hide" id="torchBtn">⚡ Đèn</button>
+      <button class="scan-cap" id="captureBtn">📸 Chụp &amp; Đọc</button>
+      <label class="scan-sub-btn" style="cursor:pointer;">
+        🖼️ Ảnh
+        <input type="file" id="scanFileInput" accept="image/*" capture="environment" class="hide">
+      </label>
+    </div>
+  </div>
+</div>
 
 <script>
 const CACHE_KEY = "rider_route_cache_v1";
@@ -818,8 +953,245 @@ function init() {
   document.getElementById("tabRider").onclick = () => { STATE.tab = "rider"; updateTabs(); render(); };
   document.getElementById("filterReset").onclick = () => { STATE.riderId = ""; STATE.limit = PAGE_SIZE; render(); };
   document.getElementById("syncBtn").onclick = () => syncFromServer(true);
+  initScanner();
 
   syncFromServer(false);
+}
+
+// ==================== CAMERA OCR QUÉT ĐỊA CHỈ TỪ TEM HÀNG ====================
+let scanStream = null;
+let torchOn = false;
+let ocrWorkerPromise = null;
+
+function loadTesseractScript() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("Không tải được bộ đọc chữ OCR (cần có mạng lần đầu)."));
+    document.head.appendChild(s);
+  });
+}
+
+function getOcrWorker(onStatus) {
+  if (ocrWorkerPromise) return ocrWorkerPromise;
+  ocrWorkerPromise = (async () => {
+    if (onStatus) onStatus("⏳ Đang tải bộ đọc tiếng Việt (lần đầu ~5 giây)...");
+    await loadTesseractScript();
+    const worker = await Tesseract.createWorker("vie", 1, {
+      logger: (m) => {
+        if (onStatus && m && m.status === "recognizing text") {
+          onStatus(`🔍 Đang đọc địa chỉ... ${Math.round((m.progress || 0) * 100)}%`);
+        }
+      }
+    });
+    return worker;
+  })().catch((err) => {
+    ocrWorkerPromise = null;
+    throw err;
+  });
+  return ocrWorkerPromise;
+}
+
+function enhanceCanvasForOcr(canvas) {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = img.data;
+  const contrast = 1.45;
+  const intercept = 128 * (1 - contrast);
+  for (let i = 0; i < d.length; i += 4) {
+    const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    let v = gray * contrast + intercept;
+    if (v < 0) v = 0;
+    else if (v > 255) v = 255;
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function cleanOcrAddress(raw) {
+  return String(raw || "")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/[|_~`^*•·]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function applyOcrQuery(text) {
+  const cleaned = cleanOcrAddress(text);
+  if (!cleaned) {
+    showToast("⚠️ Không đọc được chữ rõ ràng, thử chụp gần hơn!");
+    return false;
+  }
+  const qInput = document.getElementById("qInput");
+  const clearBtn = document.getElementById("clearBtn");
+  qInput.value = cleaned;
+  clearBtn.classList.add("show");
+  STATE.q = cleaned;
+  STATE.tab = "addr";
+  STATE.riderId = "";
+  STATE.limit = PAGE_SIZE;
+  updateTabs();
+  render();
+  showToast("📷 Đã đọc: " + cleaned.slice(0, 50) + (cleaned.length > 50 ? "..." : ""), 3200);
+  return true;
+}
+
+function stopCamera() {
+  if (scanStream) {
+    scanStream.getTracks().forEach((t) => t.stop());
+    scanStream = null;
+  }
+  torchOn = false;
+  const video = document.getElementById("scanVideo");
+  if (video) video.srcObject = null;
+}
+
+async function openScanner() {
+  const modal = document.getElementById("scanModal");
+  const statusEl = document.getElementById("scanStatus");
+  const torchBtn = document.getElementById("torchBtn");
+  modal.classList.remove("hide");
+  torchBtn.classList.add("hide");
+  statusEl.textContent = "⏳ Đang mở camera...";
+
+  // Pre-warm OCR worker in background
+  getOcrWorker(null).catch(() => {});
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    statusEl.textContent = "Trình duyệt không hỗ trợ mở camera trực tiếp. Hãy bấm 🖼️ Ảnh bên dưới.";
+    return;
+  }
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    const video = document.getElementById("scanVideo");
+    video.srcObject = scanStream;
+    await video.play();
+    statusEl.textContent = "Căn chỉnh ĐỊA CHỈ vào khung cam rồi bấm Chụp & Đọc";
+
+    const track = scanStream.getVideoTracks()[0];
+    if (track && track.getCapabilities) {
+      const caps = track.getCapabilities();
+      if (caps.torch) torchBtn.classList.remove("hide");
+    }
+  } catch (e) {
+    statusEl.textContent = "Không mở được camera (" + (e.message || "chưa cấp quyền") + "). Bạn có thể bấm 🖼️ Ảnh.";
+  }
+}
+
+function closeScanner() {
+  stopCamera();
+  document.getElementById("scanModal").classList.add("hide");
+}
+
+function initScanner() {
+  const scanBtn = document.getElementById("scanBtn");
+  const closeBtn = document.getElementById("scanCloseBtn");
+  const capBtn = document.getElementById("captureBtn");
+  const torchBtn = document.getElementById("torchBtn");
+  const fileInput = document.getElementById("scanFileInput");
+  const statusEl = document.getElementById("scanStatus");
+
+  scanBtn.onclick = openScanner;
+  closeBtn.onclick = closeScanner;
+
+  torchBtn.onclick = async () => {
+    if (!scanStream) return;
+    const track = scanStream.getVideoTracks()[0];
+    if (!track) return;
+    torchOn = !torchOn;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+      torchBtn.textContent = torchOn ? "⚡ Tắt đèn" : "⚡ Đèn";
+    } catch (e) {}
+  };
+
+  capBtn.onclick = async () => {
+    const video = document.getElementById("scanVideo");
+    if (!video || !video.videoWidth) {
+      showToast("⚠️ Camera chưa sẵn sàng, hãy thử bấm 🖼️ Ảnh");
+      return;
+    }
+    capBtn.disabled = true;
+    try {
+      // Crop exact region matching .scan-guide over .scan-view
+      const view = document.getElementById("scanView").getBoundingClientRect();
+      const guide = document.getElementById("scanGuide").getBoundingClientRect();
+      const vw = video.videoWidth, vh = video.videoHeight;
+      const scale = Math.max(view.width / vw, view.height / vh);
+      const dispW = vw * scale, dispH = vh * scale;
+      const offX = (dispW - view.width) / 2;
+      const offY = (dispH - view.height) / 2;
+
+      const gx = (guide.left - view.left + offX) / scale;
+      const gy = (guide.top - view.top + offY) / scale;
+      const gw = guide.width / scale;
+      const gh = guide.height / scale;
+
+      const sx = Math.max(0, Math.round(gx));
+      const sy = Math.max(0, Math.round(gy));
+      const sw = Math.min(vw - sx, Math.round(gw));
+      const sh = Math.min(vh - sy, Math.round(gh));
+
+      const canvas = document.createElement("canvas");
+      const up = sw < 700 ? 1.5 : 1;
+      canvas.width = Math.round(sw * up);
+      canvas.height = Math.round(sh * up);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      enhanceCanvasForOcr(canvas);
+
+      const worker = await getOcrWorker((msg) => { statusEl.textContent = msg; });
+      const { data } = await worker.recognize(canvas);
+      if (applyOcrQuery(data && data.text)) {
+        closeScanner();
+      } else {
+        statusEl.textContent = "Chưa đọc rõ chữ, hãy giữ chắc tay và chụp lại.";
+      }
+    } catch (e) {
+      statusEl.textContent = "Lỗi OCR: " + (e.message || e);
+    } finally {
+      capBtn.disabled = false;
+    }
+  };
+
+  fileInput.onchange = async () => {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = "";
+    if (!file) return;
+    capBtn.disabled = true;
+    statusEl.textContent = "⏳ Đang xử lý ảnh...";
+    try {
+      const imgUrl = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = imgUrl; });
+      URL.revokeObjectURL(imgUrl);
+
+      const maxW = 1280;
+      const ratio = img.width > maxW ? maxW / img.width : 1;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * ratio);
+      canvas.height = Math.round(img.height * ratio);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      enhanceCanvasForOcr(canvas);
+
+      const worker = await getOcrWorker((msg) => { statusEl.textContent = msg; });
+      const { data } = await worker.recognize(canvas);
+      if (applyOcrQuery(data && data.text)) {
+        closeScanner();
+      } else {
+        statusEl.textContent = "Không đọc được chữ từ ảnh, hãy chụp cận phần địa chỉ.";
+      }
+    } catch (e) {
+      statusEl.textContent = "Lỗi đọc ảnh: " + (e.message || e);
+    } finally {
+      capBtn.disabled = false;
+    }
+  };
 }
 
 init();

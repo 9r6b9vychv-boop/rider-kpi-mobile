@@ -445,7 +445,7 @@
 
 <header class="topbar">
   <div class="top-row">
-    <h1>📍 Dò Tuyến Rider <span style="font-size:11px;opacity:0.8;font-weight:500;">v4</span></h1>
+    <h1>📍 Dò Tuyến Rider <span style="font-size:11px;opacity:0.8;font-weight:500;">v5</span></h1>
     <button class="sync-btn" id="syncBtn">🔄 Đồng bộ</button>
   </div>
   <div class="sub">
@@ -472,7 +472,16 @@
 
   <div class="meta-bar">
     <span id="resultMeta">--</span>
+    <span id="historyToggle" class="hide" style="color:var(--blue);font-weight:700;cursor:pointer;">🕘 Vừa dò (0)</span>
     <span id="filterReset" class="hide" style="color:var(--accent);font-weight:700;cursor:pointer;">✕ Bỏ lọc Rider</span>
+  </div>
+
+  <div id="historyPanel" class="card hide" style="padding:10px 12px;background:#f8fafc;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <b style="font-size:12.5px;color:#334155;">🕘 10 lần dò gần nhất</b>
+      <span id="clearHistBtn" style="font-size:11.5px;color:var(--red);font-weight:600;cursor:pointer;">Xoá lịch sử</span>
+    </div>
+    <div id="historyList" style="display:flex;flex-direction:column;gap:6px;"></div>
   </div>
 
   <div id="listContainer"></div>
@@ -506,6 +515,7 @@
 
 <script>
 const CACHE_KEY = "rider_route_cache_v1";
+const HIST_KEY = "rider_route_history_v1";
 const PAGE_SIZE = 60;
 
 const ALIAS_MAP = {
@@ -943,14 +953,21 @@ function init() {
   const qInput = document.getElementById("qInput");
   const clearBtn = document.getElementById("clearBtn");
   let debTimer = null;
+  let histTimer = null;
   qInput.addEventListener("input", () => {
     clearBtn.classList.toggle("show", qInput.value.length > 0);
     clearTimeout(debTimer);
+    clearTimeout(histTimer);
     debTimer = setTimeout(() => {
       STATE.q = qInput.value;
       STATE.limit = PAGE_SIZE;
       render();
     }, 120);
+    histTimer = setTimeout(() => {
+      if (qInput.value.trim().length >= 3 && STATE.tab === "addr") {
+        recordCurrentSearch();
+      }
+    }, 1200);
   });
   qInput.addEventListener("paste", (e) => {
     const pasted = (e.clipboardData || window.clipboardData)?.getData("text");
@@ -972,6 +989,15 @@ function init() {
   document.getElementById("tabRider").onclick = () => { STATE.tab = "rider"; updateTabs(); render(); };
   document.getElementById("filterReset").onclick = () => { STATE.riderId = ""; STATE.limit = PAGE_SIZE; render(); };
   document.getElementById("syncBtn").onclick = () => syncFromServer(true);
+  document.getElementById("historyToggle").onclick = () => {
+    document.getElementById("historyPanel").classList.toggle("hide");
+  };
+  document.getElementById("clearHistBtn").onclick = () => {
+    try { localStorage.removeItem(HIST_KEY); } catch (e) {}
+    renderHistory();
+    document.getElementById("historyPanel").classList.add("hide");
+  };
+  renderHistory();
   document.getElementById("pasteBtn").onclick = async () => {
     if (navigator.clipboard && navigator.clipboard.readText) {
       try {
@@ -1105,8 +1131,79 @@ function applyOcrQuery(text) {
   STATE.limit = PAGE_SIZE;
   updateTabs();
   render();
+  recordCurrentSearch();
   showToast("📷 Đã đọc: " + cleaned.slice(0, 50) + (cleaned.length > 50 ? "..." : ""), 3200);
   return true;
+}
+
+// ==================== LỊCH SỬ 10 ĐƠN VỪA DÒ ====================
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HIST_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+
+function recordCurrentSearch() {
+  const q = STATE.q.trim();
+  if (q.length < 3 || !INDEX.rows.length) return;
+  const res = filterAndScoreAddresses();
+  const top = res[0] ? res[0].item : null;
+  const riderStr = top && top.riders.length
+    ? top.riders.map((r) => `[${r.id}] ${r.name}`).join(", ")
+    : "Chưa khớp Rider";
+  const zoneStr = top && top.zone ? top.zone : "";
+  const now = new Date();
+  const timeStr = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+
+  const normQ = normText(q);
+  const hist = loadHistory().filter((h) => normText(h.q) !== normQ);
+  hist.unshift({ q, rider: riderStr, zone: zoneStr, time: timeStr });
+  if (hist.length > 10) hist.length = 10;
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(hist)); } catch (e) {}
+  renderHistory();
+}
+
+function renderHistory() {
+  const hist = loadHistory();
+  const tog = document.getElementById("historyToggle");
+  const listEl = document.getElementById("historyList");
+  if (!tog || !listEl) return;
+  tog.textContent = `🕘 Vừa dò (${hist.length})`;
+  tog.classList.toggle("hide", hist.length === 0);
+  if (!hist.length) {
+    listEl.innerHTML = "";
+    return;
+  }
+  listEl.innerHTML = hist.map((h, i) => `
+    <div data-hidx="${i}" style="background:#fff;border:1px solid var(--border);border-radius:9px;padding:7px 10px;cursor:pointer;">
+      <div style="display:flex;justify-content:space-between;gap:6px;font-size:12.5px;font-weight:700;color:var(--text);">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(h.q)}</span>
+        <span style="color:var(--muted);font-weight:500;flex-shrink:0;">${escHtml(h.time)}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--green);font-weight:600;margin-top:2px;">
+        🛵 ${escHtml(h.rider)}${h.zone ? ` • <span style="color:var(--accent)">${escHtml(h.zone)}</span>` : ""}
+      </div>
+    </div>`).join("");
+
+  listEl.querySelectorAll("[data-hidx]").forEach((el) => {
+    el.onclick = () => {
+      const item = hist[Number(el.dataset.hidx)];
+      if (!item) return;
+      const qInput = document.getElementById("qInput");
+      const clearBtn = document.getElementById("clearBtn");
+      qInput.value = item.q;
+      clearBtn.classList.add("show");
+      STATE.q = item.q;
+      STATE.tab = "addr";
+      STATE.riderId = "";
+      STATE.limit = PAGE_SIZE;
+      updateTabs();
+      render();
+      document.getElementById("historyPanel").classList.add("hide");
+    };
+  });
 }
 
 function stopCamera() {

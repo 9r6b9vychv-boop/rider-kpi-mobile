@@ -6,10 +6,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Rider KPI">
+<meta name="apple-mobile-web-app-title" content="Dò Tuyến">
 <meta name="theme-color" content="#ee4d2d">
 <link rel="apple-touch-icon" href="icon.svg">
-<title>Rider KPI Mobile</title>
+<title>Dò Tuyến Rider</title>
 <style>
   :root {
     --bg: #f4f6f9;
@@ -20,8 +20,11 @@
     --accent: #ee4d2d;
     --accent-soft: #fff1ee;
     --green: #059669;
+    --green-soft: #ecfdf5;
     --blue: #2563eb;
+    --blue-soft: #eff6ff;
     --amber: #d97706;
+    --amber-soft: #fffbeb;
     --red: #dc2626;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -31,788 +34,795 @@
     background: var(--bg);
     color: var(--text);
     font-size: 14px;
-    line-height: 1.4;
-    padding-bottom: 32px;
+    line-height: 1.45;
+    padding-bottom: 36px;
   }
   .topbar {
     background: linear-gradient(135deg, #ee4d2d, #ff7337);
     color: #fff;
-    padding: 14px 16px 12px;
+    padding: 12px 14px 10px;
     position: sticky;
     top: 0;
-    z-index: 20;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    z-index: 30;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.14);
   }
-  .topbar h1 { margin: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
-  .topbar .sub { font-size: 12px; opacity: 0.92; margin-top: 3px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .container { max-width: 900px; margin: 0 auto; padding: 12px; }
-  .panel {
-    background: var(--card);
-    border-radius: 12px;
-    padding: 12px;
-    margin-bottom: 12px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-    border: 1px solid var(--border);
-  }
-  .missing-panel {
-    background: #fffbeb;
-    border: 1.5px solid #f59e0b;
-    border-radius: 12px;
-    padding: 10px 12px;
-    margin-bottom: 12px;
-    box-shadow: 0 1px 4px rgba(245,158,11,0.14);
-  }
-  .missing-panel .missing-hdr {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 13px;
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .topbar h1 { margin: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .sync-btn {
+    background: rgba(255,255,255,0.22);
+    border: 1px solid rgba(255,255,255,0.35);
+    color: #fff;
+    font-size: 12.5px;
     font-weight: 700;
-    color: #92400e;
-  }
-  .missing-panel .missing-toggle {
-    background: #fef3c7;
-    border: 1px solid #f59e0b;
-    color: #92400e;
-    border-radius: 999px;
-    padding: 3px 10px;
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .missing-panel table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; background: #fff; border-radius: 8px; overflow: hidden; }
-  .missing-panel th { background: #fef3c7; color: #78350f; text-align: left; padding: 6px 8px; font-size: 11.5px; border-bottom: 1px solid #fde68a; }
-  .missing-panel td { padding: 6px 8px; border-bottom: 1px solid #fef3c7; color: #1f2937; }
-  .missing-panel tr:last-child td { border-bottom: none; }
-  .missing-badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #fee2e2; color: #b91c1c; }
-  .missing-badge.in-range { background: #dc2626; color: #fff; }
-  .section-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: #374151;
-    margin: 0 0 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
-  .pill {
-    border: 1px solid var(--border);
-    background: #f9fafb;
-    color: #374151;
     padding: 6px 11px;
     border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 600;
     cursor: pointer;
-    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
   }
-  .pill.active {
+  .sync-btn:active { transform: scale(0.96); }
+  .sync-btn:disabled { opacity: 0.65; cursor: wait; }
+  .topbar .sub {
+    font-size: 11.5px;
+    opacity: 0.94;
+    margin-top: 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 10px 12px; }
+  .search-sticky {
+    position: sticky;
+    top: 66px;
+    z-index: 20;
+    background: var(--bg);
+    padding: 4px 0 8px;
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 4px 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    gap: 6px;
+  }
+  .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(238,77,45,0.12); }
+  .search-box input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 15px;
+    padding: 8px 2px;
+    background: transparent;
+    color: var(--text);
+    min-width: 0;
+  }
+  .clear-btn {
+    border: none;
+    background: #e5e7eb;
+    color: #4b5563;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .clear-btn.show { display: inline-flex; }
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .tab-btn.active {
     background: var(--accent);
     color: #fff;
     border-color: var(--accent);
   }
-  .date-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 8px;
+  .chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 6px 0 2px;
+    scrollbar-width: none;
   }
-  .date-row label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 2px; }
-  .date-row input, .controls select, .controls input {
-    width: 100%;
-    padding: 7px 9px;
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    white-space: nowrap;
     border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 13px;
-    background: #fff;
-    color: var(--text);
-  }
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
-  .kpi-card {
     background: var(--card);
-    border-radius: 12px;
-    padding: 11px 12px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .chip.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin: 4px 2px 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .card {
+    background: var(--card);
     border: 1px solid var(--border);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
   }
-  .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
-  .kpi-val { font-size: 21px; font-weight: 800; margin: 2px 0; }
-  .kpi-sub { font-size: 11.5px; color: var(--muted); }
-  .c-green { color: var(--green); }
-  .c-blue { color: var(--blue); }
-  .c-amber { color: var(--amber); }
-  .c-red { color: var(--red); }
-  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
-  th:first-child, td:first-child { text-align: left; }
-  th { font-size: 11.5px; color: var(--muted); font-weight: 700; background: #f9fafb; }
-  tr.ward-row { cursor: pointer; }
-  tr.ward-row:hover { background: #f9fafb; }
-  tr.ward-row.selected { background: var(--accent-soft); }
-  tr.ward-row.selected td:first-child { color: var(--accent); font-weight: 700; }
-  .badge {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
   }
-  .b-deli { background: #dbeafe; color: #1d4ed8; }
-  .b-mix { background: #fef3c7; color: #b45309; }
-  .b-pick { background: #ede9fe; color: #6d28d9; }
-  .controls { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 8px; }
-  @media (min-width: 560px) { .controls { grid-template-columns: 1.5fr 1fr; } }
-  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 12.5px; }
-  .chip-clear {
+  .zone-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     background: var(--accent-soft);
     color: var(--accent);
     border: 1px solid #fecaca;
-    border-radius: 999px;
-    padding: 2px 9px;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 7px;
+  }
+  .zone-badge.empty {
+    background: #f3f4f6;
+    color: var(--muted);
+    border-color: var(--border);
+  }
+  .pup-badge {
     font-size: 11.5px;
-    font-weight: 600;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .rider-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0;
+  }
+  .rider-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--green-soft);
+    color: var(--green);
+    border: 1px solid #a7f3d0;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 8px;
     cursor: pointer;
   }
-  .empty { text-align: center; padding: 24px 12px; color: var(--muted); }
+  .rider-pill.unassigned {
+    background: var(--amber-soft);
+    color: var(--amber);
+    border-color: #fde68a;
+    cursor: default;
+  }
+  .addr-text {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 4px 0;
+    word-break: break-word;
+  }
+  .shop-line {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .act-btn {
+    border: 1px solid var(--border);
+    background: #f9fafb;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .act-btn:active { background: #e5e7eb; }
+  .more-btn {
+    width: 100%;
+    padding: 11px;
+    border: 1px dashed #d1d5db;
+    background: var(--card);
+    color: var(--accent);
+    font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13.5px;
+  }
+  .empty-state {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .zone-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .zone-tag {
+    font-size: 11.5px;
+    background: #f3f4f6;
+    color: #374151;
+    padding: 3px 7px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+  mark {
+    background: #fef08a;
+    color: inherit;
+    padding: 0 2px;
+    border-radius: 3px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #111827;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 999;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    display: none;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .toast.show { display: block; }
+  .hide { display: none !important; }
 </style>
 </head>
 <body>
-<div class="topbar">
-  <h1>
-    <span>📊 Rider KPI Mobile</span>
-    <span id="topRangeBadge" style="font-size:12px;font-weight:600;background:rgba(255,255,255,0.22);padding:3px 9px;border-radius:999px;">--</span>
-  </h1>
+
+<header class="topbar">
+  <div class="top-row">
+    <h1>📍 Dò Tuyến Rider</h1>
+    <button class="sync-btn" id="syncBtn">🔄 Đồng bộ</button>
+  </div>
   <div class="sub">
-    <span id="genTime">Cập nhật: --</span>
-    <span id="dateAvailCount">-- ngày dữ liệu</span>
+    <span id="syncStatus">⏳ Đang tải dữ liệu...</span>
+    <span id="countBadge">0 địa chỉ • 0 Rider</span>
   </div>
-</div>
+</header>
 
-<div class="container">
-  <div class="panel">
-    <div class="section-title"><span>⏱️ Khoảng thời gian</span></div>
-    <div class="pills" id="periodPills">
-      <button class="pill active" data-period="day">Ngày mới nhất</button>
-      <button class="pill" data-period="week">Tuần này</button>
-      <button class="pill" data-period="month">Tháng này</button>
-      <button class="pill" data-period="year">Năm nay</button>
-      <button class="pill" data-period="all">Tất cả</button>
+<main class="container">
+  <div class="search-sticky">
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="search" id="qInput" placeholder="Nhập địa chỉ, tên đường, PUP, shop, Rider, Zone..." autocomplete="off">
+      <button class="clear-btn" id="clearBtn" title="Xoá">✕</button>
     </div>
-    <div class="date-row">
-      <div>
-        <label for="dateFrom">Từ ngày</label>
-        <input type="date" id="dateFrom">
-      </div>
-      <div>
-        <label for="dateTo">Đến ngày</label>
-        <input type="date" id="dateTo">
-      </div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tabAddr">🗺️ Dò địa chỉ / Tuyến</button>
+      <button class="tab-btn" id="tabRider">🛵 Danh sách Rider</button>
     </div>
-
-    <div class="section-title" style="margin-top:11px;"><span>🛵 Nhóm Rider</span></div>
-    <div class="pills" id="rolePills">
-      <button class="pill" data-role="ALL">Tất cả</button>
-      <button class="pill active" data-role="DELI_MIX">Deli + Mix</button>
-      <button class="pill" data-role="Deli">Deli</button>
-      <button class="pill" data-role="Mix">Mix</button>
-      <button class="pill" data-role="Pick">Pick</button>
-    </div>
-
-    <div class="section-title" style="margin-top:11px;">
-      <span>📍 Chọn Phường</span>
-      <span id="wardScopeBadge" style="font-size:11.5px;color:var(--accent);font-weight:700;"></span>
-    </div>
-    <div class="pills" id="wardPills"></div>
+    <div class="chips" id="wardChips"></div>
   </div>
 
-  <div id="missingAlertPanel" class="missing-panel" style="display:none;">
-    <div class="missing-hdr">
-      <span id="missingAlertTitle">⚠️ Thiếu dữ liệu KPI Rider</span>
-      <button type="button" id="missingToggleBtn" class="missing-toggle">Thu gọn</button>
-    </div>
-    <div id="missingTableWrap" class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:36px;">#</th>
-            <th>Ngày thiếu</th>
-            <th>Thứ</th>
-            <th>Trạng thái</th>
-          </tr>
-        </thead>
-        <tbody id="missingBody"></tbody>
-      </table>
-    </div>
+  <div class="meta-bar">
+    <span id="resultMeta">--</span>
+    <span id="filterReset" class="hide" style="color:var(--accent);font-weight:700;cursor:pointer;">✕ Bỏ lọc Rider</span>
   </div>
 
-  <div class="kpi-grid">
-    <div class="kpi-card">
-      <div class="kpi-label">Đã Giao (Delivered)</div>
-      <div class="kpi-val c-green" id="kpiDelivered">0</div>
-      <div class="kpi-sub" id="kpiRate">Tỉ lệ: 0%</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Tổng Nhận (Assigned)</div>
-      <div class="kpi-val c-blue" id="kpiAssigned">0</div>
-      <div class="kpi-sub" id="kpiHanded">Handed Over: 0</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Thất Bại (Failed)</div>
-      <div class="kpi-val c-red" id="kpiFailed">0</div>
-      <div class="kpi-sub" id="kpiOnhold">On-hold: 0</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Tồn / Stuck</div>
-      <div class="kpi-val c-amber" id="kpiStuck">0</div>
-      <div class="kpi-sub" id="kpiRiders">0 Rider</div>
-    </div>
-  </div>
+  <div id="listContainer"></div>
+</main>
 
-  <div class="panel">
-    <div class="section-title">
-      <span>📍 Tổng Hợp 7 Phường (Chạm để lọc)</span>
-      <button id="clearWardBtn" class="chip-clear" style="display:none;">✕ Bỏ lọc phường</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Phường</th>
-            <th>Rider</th>
-            <th>Nhận</th>
-            <th>Giao</th>
-            <th>%</th>
-            <th>Lỗi/Tồn</th>
-          </tr>
-        </thead>
-        <tbody id="wardBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="section-title">
-      <span>👤 Chi Tiết Rider (<span id="riderCountLabel">0</span>)</span>
-    </div>
-    <div class="controls">
-      <input type="search" id="searchInput" placeholder="🔍 Tìm tên hoặc ID rider...">
-      <select id="sortSelect">
-        <option value="delivered_desc">Giao nhiều nhất</option>
-        <option value="rate_desc">Tỉ lệ giao cao → thấp</option>
-        <option value="issues_desc">Lỗi + Tồn nhiều nhất</option>
-        <option value="name_asc">Tên A → Z</option>
-      </select>
-    </div>
-    <div class="toggle-row">
-      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-        <input type="checkbox" id="onlyIssuesChk"> ⚠️ Chỉ hiện rider có đơn lỗi / tồn
-      </label>
-      <span id="activeWardLabel" style="color:var(--muted);font-size:12px;"></span>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Rider</th>
-            <th>Vai trò</th>
-            <th>Phường</th>
-            <th>Nhận</th>
-            <th>Giao</th>
-            <th>%</th>
-            <th>Fail</th>
-            <th>Hold</th>
-            <th>Stuck</th>
-          </tr>
-        </thead>
-        <tbody id="riderBody"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
+<div class="toast" id="toast"></div>
 
 <script>
-const DATA = {"generatedAt":"--","wards":["Gò Vấp - P.1","Gò Vấp - P.3","Gò Vấp - P.4","Gò Vấp - P.7","Phú Nhuận - P.1","Phú Nhuận - P.2","Phú Nhuận - P.7","Khác / Ngoài 7 phường"],"dates":[],"rows":[]};
-const fmt = n => Number(n || 0).toLocaleString("vi-VN");
-const pct = (deliv, ass) => ass > 0 ? ((deliv * 100) / ass).toFixed(1) + "%" : "0.0%";
+const CACHE_KEY = "rider_route_cache_v1";
+const PAGE_SIZE = 60;
 
-let state = {
-  period: "day",
-  dateFrom: DATA.dates[0] || "",
-  dateTo: DATA.dates[0] || "",
-  role: "DELI_MIX",
-  ward: "",
-  search: "",
-  sort: "delivered_desc",
-  onlyIssues: false
+const ALIAS_MAP = {
+  "gv": "go vap",
+  "pn": "phu nhuan",
+  "tb": "tan binh",
+  "bt": "binh thanh",
+  "bth": "binh thanh",
+  "btn": "binh tan",
+  "tp": "tan phu",
+  "td": "thu duc",
+  "bc": "binh chanh",
+  "cc": "cu chi",
+  "hm": "hoc mon",
+  "nb": "nha be",
+  "cg": "can gio"
 };
 
-document.getElementById("genTime").textContent = "Cập nhật: " + DATA.generatedAt;
-document.getElementById("dateAvailCount").textContent = DATA.dates.length + " ngày dữ liệu";
+const NOISE_WORDS = new Set([
+  "tp", "hcm", "tphcm", "ho", "chi", "minh", "viet", "nam", "vn",
+  "quan", "phuong", "duong", "hem", "so", "nha", "kp", "khu", "pho"
+]);
 
-function applyPeriod(period) {
-  state.period = period;
-  const latest = DATA.dates[0] || "";
-  if (!latest) { state.dateFrom = ""; state.dateTo = ""; syncDateInputs(); render(); return; }
-  const d = new Date(latest + "T00:00:00");
-  const iso = dt => dt.toISOString().slice(0, 10);
-  if (period === "day") {
-    state.dateFrom = latest;
-    state.dateTo = latest;
-  } else if (period === "week") {
-    const day = d.getDay();
-    const diff = day === 0 ? 6 : day - 1;
-    const mon = new Date(d);
-    mon.setDate(d.getDate() - diff);
-    state.dateFrom = iso(mon);
-    state.dateTo = latest;
-  } else if (period === "month") {
-    state.dateFrom = latest.slice(0, 7) + "-01";
-    state.dateTo = latest;
-  } else if (period === "year") {
-    state.dateFrom = latest.slice(0, 4) + "-01-01";
-    state.dateTo = latest;
-  } else {
-    state.dateFrom = DATA.dates[DATA.dates.length - 1] || "";
-    state.dateTo = latest;
-  }
-  syncDateInputs();
-  render();
+let DATA = { generatedAt: "", totalAddresses: 0, totalRiders: 0, riders: [], rows: [] };
+let INDEX = { rows: [], riders: [], zoneToRiders: new Map(), wards: [] };
+let STATE = {
+  tab: "addr",
+  q: "",
+  ward: "ALL",
+  riderId: "",
+  limit: PAGE_SIZE
+};
+
+function normText(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/đ/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[,;|/\\()]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-function syncDateInputs() {
-  document.getElementById("dateFrom").value = state.dateFrom;
-  document.getElementById("dateTo").value = state.dateTo;
-}
-
-function matchRole(roleVal) {
-  if (state.role === "ALL") return true;
-  if (state.role === "DELI_MIX") return roleVal === "Deli" || roleVal === "Mix";
-  return roleVal === state.role;
-}
-
-function shortWardLabel(w) {
-  if (!w) return "Tất cả";
-  return w.replace("Gò Vấp - ", "GV ").replace("Phú Nhuận - ", "PN ").replace("Khác / Ngoài 7 phường", "Ngoài 7P");
-}
-
-function buildWardPills() {
-  const host = document.getElementById("wardPills");
-  if (!host) return;
-  host.innerHTML = "";
-  const items = [""].concat(DATA.wards || []);
-  for (const w of items) {
-    const btn = document.createElement("button");
-    btn.className = "pill" + (state.ward === w ? " active" : "");
-    btn.dataset.ward = w;
-    btn.textContent = shortWardLabel(w);
-    btn.onclick = () => {
-      state.ward = w;
-      render();
-    };
-    host.appendChild(btn);
-  }
-}
-
-let missingCollapsed = false;
-const WEEKDAY_VN = ["Chủ Nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
-
-function fmtIsoToVn(iso) {
-  const parts = String(iso || "").split("-");
-  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
-}
-
-function getMissingDatesList() {
-  const dates = Array.isArray(DATA.dates) ? DATA.dates.filter(Boolean).slice().sort() : [];
-  if (!dates.length) return [];
-  const availSet = new Set(dates);
-  const start = new Date(dates[0] + "T00:00:00");
-  const latest = new Date(dates[dates.length - 1] + "T00:00:00");
-  const yday = new Date();
-  yday.setHours(0, 0, 0, 0);
-  yday.setDate(yday.getDate() - 1);
-  const end = latest > yday ? latest : yday;
-
-  const missing = [];
-  const cur = new Date(start);
-  while (cur <= end) {
-    const y = cur.getFullYear();
-    const m = String(cur.getMonth() + 1).padStart(2, "0");
-    const d = String(cur.getDate()).padStart(2, "0");
-    const iso = `${y}-${m}-${d}`;
-    if (!availSet.has(iso)) {
-      missing.push({ iso, display: `${d}/${m}/${y}`, weekday: WEEKDAY_VN[cur.getDay()] });
+function expandQueryTokens(rawQ) {
+  const n = normText(rawQ);
+  if (!n) return [];
+  const rawTokens = n.split(" ").filter(Boolean);
+  const out = [];
+  for (const t of rawTokens) {
+    if (ALIAS_MAP[t]) {
+      out.push(...ALIAS_MAP[t].split(" "));
+    } else if (/^p\.?(\d{1,2})$/.test(t)) {
+      const num = t.replace(/^p\.?/, "");
+      out.push(num);
+    } else if (/^q\.?(\d{1,2})$/.test(t)) {
+      out.push("quan", t.replace(/^q\.?/, ""));
+    } else {
+      out.push(t);
     }
-    cur.setDate(cur.getDate() + 1);
   }
-  missing.reverse();
-  return missing;
+  return out;
 }
 
-function renderMissingDatesAlert(from, to) {
-  const panel = document.getElementById("missingAlertPanel");
-  const titleEl = document.getElementById("missingAlertTitle");
-  const bodyEl = document.getElementById("missingBody");
-  const wrapEl = document.getElementById("missingTableWrap");
-  const toggleBtn = document.getElementById("missingToggleBtn");
-  if (!panel || !bodyEl) return;
+function showToast(msg, ms = 2400) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), ms);
+}
 
-  const missing = getMissingDatesList();
-  if (!missing.length) {
-    panel.style.display = "none";
-    return;
+function copyText(text, label) {
+  if (!text) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast("📋 Đã copy " + label)).catch(() => fallbackCopy(text, label));
+  } else {
+    fallbackCopy(text, label);
   }
-  panel.style.display = "block";
-  const inRangeCnt = missing.filter(m => m.iso >= from && m.iso <= to).length;
-  titleEl.textContent = inRangeCnt > 0
-    ? `⚠️ Thiếu dữ liệu KPI Rider: ${missing.length} ngày (${inRangeCnt} ngày trong kỳ đang xem)`
-    : `⚠️ Thiếu dữ liệu KPI Rider: ${missing.length} ngày chưa nạp`;
+}
+function fallbackCopy(text, label) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); showToast("📋 Đã copy " + label); } catch (e) {}
+  document.body.removeChild(ta);
+}
 
-  wrapEl.style.display = missingCollapsed ? "none" : "block";
-  toggleBtn.textContent = missingCollapsed ? "Xem bảng" : "Thu gọn";
-  toggleBtn.onclick = () => {
-    missingCollapsed = !missingCollapsed;
-    wrapEl.style.display = missingCollapsed ? "none" : "block";
-    toggleBtn.textContent = missingCollapsed ? "Xem bảng" : "Thu gọn";
+function buildIndex(data) {
+  const riders = Array.isArray(data.riders) ? data.riders : [];
+  const rows = Array.isArray(data.rows) ? data.rows : [];
+  const zoneToRiders = new Map();
+  const wardSet = new Set();
+
+  const indexedRiders = riders.map((r) => {
+    const id = String(r[0] || "").trim();
+    const name = String(r[1] || "").trim();
+    const ward = String(r[2] || "").trim();
+    const type = String(r[3] || "").trim();
+    const zones = Array.isArray(r[4]) ? r[4].map((z) => String(z || "").trim()).filter(Boolean) : [];
+    if (ward) wardSet.add(ward);
+
+    const obj = { id, name, ward, type, zones, norm: normText([id, name, ward, type, ...zones].join(" ")) };
+    for (const z of zones) {
+      const zk = z.toUpperCase();
+      if (!zoneToRiders.has(zk)) zoneToRiders.set(zk, []);
+      zoneToRiders.get(zk).push(obj);
+    }
+    return obj;
+  });
+
+  const indexedRows = rows.map((r) => {
+    const pup = String(r[0] || "").trim();
+    const shop = String(r[1] || "").trim();
+    const addr = String(r[2] || "").trim();
+    const svc = String(r[3] || "").trim();
+    const zone = String(r[4] || "").trim();
+
+    let matchedRiders = [];
+    if (zone) {
+      const zk = zone.toUpperCase();
+      if (zoneToRiders.has(zk)) {
+        matchedRiders = zoneToRiders.get(zk);
+      } else {
+        // Fallback: prefix/substring zone match
+        for (const [key, rList] of zoneToRiders.entries()) {
+          if (key.includes(zk) || zk.includes(key)) {
+            for (const rd of rList) {
+              if (!matchedRiders.includes(rd)) matchedRiders.push(rd);
+            }
+          }
+        }
+      }
+    }
+
+    const riderText = matchedRiders.map((rd) => `${rd.id} ${rd.name} ${rd.ward}`).join(" ");
+    return {
+      pup,
+      pupUpper: pup.toUpperCase(),
+      shop,
+      addr,
+      svc,
+      zone,
+      zoneUpper: zone.toUpperCase(),
+      riders: matchedRiders,
+      norm: normText([pup, shop, addr, zone, riderText].join(" ")),
+      normAddr: normText(addr)
+    };
+  });
+
+  INDEX = {
+    rows: indexedRows,
+    riders: indexedRiders,
+    zoneToRiders,
+    wards: Array.from(wardSet).sort((a, b) => a.localeCompare(b, "vi"))
   };
 
-  bodyEl.innerHTML = "";
-  missing.forEach((m, i) => {
-    const inRange = (m.iso >= from && m.iso <= to);
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${i + 1}</td>
-      <td><b>${m.display}</b> <span style="color:#6b7280;font-size:11px;">(${m.iso})</span></td>
-      <td>${m.weekday}</td>
-      <td><span class="missing-badge ${inRange ? 'in-range' : ''}">${inRange ? '⚠️ Thiếu (trong kỳ đang xem)' : '⚠️ Chưa nạp dữ liệu'}</span></td>
-    `;
-    bodyEl.appendChild(tr);
+  renderWardChips();
+  updateHeaderMeta();
+}
+
+function updateHeaderMeta() {
+  const addrCount = INDEX.rows.length;
+  const riderCount = INDEX.riders.length;
+  document.getElementById("countBadge").textContent = `${addrCount.toLocaleString("vi-VN")} địa chỉ • ${riderCount} Rider`;
+}
+
+function renderWardChips() {
+  const box = document.getElementById("wardChips");
+  const wards = ["ALL", ...INDEX.wards];
+  box.innerHTML = wards.map((w) => {
+    const label = w === "ALL" ? "Tất cả khu vực" : w.replace(/^Quận\s+/i, "");
+    const cls = STATE.ward === w ? "chip active" : "chip";
+    return `<button class="${cls}" data-ward="${escHtml(w)}">${escHtml(label)}</button>`;
+  }).join("");
+  box.querySelectorAll(".chip").forEach((btn) => {
+    btn.onclick = () => {
+      STATE.ward = btn.dataset.ward;
+      STATE.limit = PAGE_SIZE;
+      renderWardChips();
+      render();
+    };
+  });
+}
+
+function escHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function filterAndScoreAddresses() {
+  const qRaw = STATE.q.trim();
+  const qUpper = qRaw.toUpperCase();
+  const tokens = expandQueryTokens(qRaw);
+  const meaningfulTokens = tokens.filter((t) => !NOISE_WORDS.has(t));
+  const useTokens = meaningfulTokens.length ? meaningfulTokens : tokens;
+
+  let results = [];
+  for (let i = 0; i < INDEX.rows.length; i++) {
+    const item = INDEX.rows[i];
+
+    if (STATE.riderId) {
+      if (!item.riders.some((rd) => rd.id === STATE.riderId)) continue;
+    }
+    if (STATE.ward !== "ALL") {
+      const wardNorm = normText(STATE.ward.replace(/^Quận\s+/i, ""));
+      const matchWard = item.riders.some((rd) => rd.ward === STATE.ward) || item.normAddr.includes(wardNorm);
+      if (!matchWard) continue;
+    }
+
+    if (!useTokens.length) {
+      results.push({ item, score: 1 });
+      continue;
+    }
+
+    if (item.pupUpper === qUpper || item.zoneUpper === qUpper) {
+      results.push({ item, score: 1000 });
+      continue;
+    }
+
+    let matched = 0;
+    for (const t of useTokens) {
+      if (item.norm.includes(t)) matched++;
+    }
+
+    // If short query (<= 4 words), require all tokens; if pasted long address (> 4 words), allow >= 60% match
+    const minReq = useTokens.length <= 4 ? useTokens.length : Math.max(2, Math.ceil(useTokens.length * 0.55));
+    if (matched >= minReq) {
+      let score = matched * 10;
+      if (matched === useTokens.length) score += 50;
+      if (item.normAddr.includes(normText(qRaw))) score += 40;
+      results.push({ item, score });
+    }
+  }
+
+  if (useTokens.length) {
+    results.sort((a, b) => b.score - a.score);
+  }
+  return results;
+}
+
+function filterRiders() {
+  const tokens = expandQueryTokens(STATE.q.trim());
+  return INDEX.riders.filter((rd) => {
+    if (STATE.ward !== "ALL" && rd.ward !== STATE.ward) return false;
+    if (!tokens.length) return true;
+    return tokens.every((t) => rd.norm.includes(t));
   });
 }
 
 function render() {
-  const from = state.dateFrom || "0000-00-00";
-  const to = state.dateTo || "9999-99-99";
-  document.getElementById("topRangeBadge").textContent =
-    from === to ? (from || "Trống") : `${from} → ${to}`;
+  const container = document.getElementById("listContainer");
+  const meta = document.getElementById("resultMeta");
+  const resetEl = document.getElementById("filterReset");
+  resetEl.classList.toggle("hide", !STATE.riderId);
 
-  renderMissingDatesAlert(from, to);
-  buildWardPills();
-  const scopeBadge = document.getElementById("wardScopeBadge");
-  if (scopeBadge) scopeBadge.textContent = state.ward ? ("Đang xem: " + state.ward) : "Tất cả phường";
-
-  const filtered = DATA.rows.filter(r =>
-    r[0] >= from && r[0] <= to && matchRole(r[2])
-  );
-
-  // Overall KPIs (respects selected ward) + Ward summary table (all wards)
-  let totAss = 0, totHand = 0, totDeliv = 0, totFail = 0, totHold = 0, totStuck = 0;
-  const riderSet = new Set();
-  const wardMap = new Map();
-  DATA.wards.forEach(w => wardMap.set(w, { riders: new Set(), ass: 0, deliv: 0, issues: 0 }));
-
-  for (const r of filtered) {
-    const [, disp, , w, ass, hand, deliv, fail, hold, stuck] = r;
-    if (!state.ward || w === state.ward) {
-      totAss += ass; totHand += hand; totDeliv += deliv;
-      totFail += fail; totHold += hold; totStuck += stuck;
-      riderSet.add(disp);
+  if (STATE.tab === "addr") {
+    if (!INDEX.rows.length) {
+      meta.textContent = "Chưa có dữ liệu địa chỉ";
+      container.innerHTML = `
+        <div class="empty-state">
+          <div style="font-size:32px;margin-bottom:8px;">📭</div>
+          <div style="font-weight:700;color:var(--text);margin-bottom:6px;">Kho địa chỉ tổng đang trống</div>
+          <div style="font-size:13px;">Mở <b>Web Tool</b> → tab <b>Data (sửa)</b> → bấm <b>📱 Đồng bộ lên App Dò Tuyến</b>, sau đó bấm <b>🔄 Đồng bộ</b> ở góc trên app này.</div>
+        </div>`;
+      return;
     }
-    if (!wardMap.has(w)) wardMap.set(w, { riders: new Set(), ass: 0, deliv: 0, issues: 0 });
-    const wm = wardMap.get(w);
-    wm.riders.add(disp);
-    wm.ass += ass;
-    wm.deliv += deliv;
-    wm.issues += (fail + hold + stuck);
-  }
 
-  document.getElementById("kpiDelivered").textContent = fmt(totDeliv);
-  document.getElementById("kpiRate").textContent = "Tỉ lệ: " + pct(totDeliv, totAss);
-  document.getElementById("kpiAssigned").textContent = fmt(totAss);
-  document.getElementById("kpiHanded").textContent = "Handed Over: " + fmt(totHand);
-  document.getElementById("kpiFailed").textContent = fmt(totFail);
-  document.getElementById("kpiOnhold").textContent = "On-hold: " + fmt(totHold);
-  document.getElementById("kpiStuck").textContent = fmt(totStuck);
-  document.getElementById("kpiRiders").textContent = riderSet.size + " Rider";
+    const res = filterAndScoreAddresses();
+    const riderObj = STATE.riderId ? INDEX.riders.find((r) => r.id === STATE.riderId) : null;
+    const prefix = riderObj ? `Rider ${riderObj.name}: ` : "";
+    meta.textContent = `${prefix}Tìm thấy ${res.length.toLocaleString("vi-VN")} địa chỉ`;
 
-  // Ward table
-  const wardBody = document.getElementById("wardBody");
-  wardBody.innerHTML = "";
-  const wardKeys = [...DATA.wards, ...[...wardMap.keys()].filter(k => !DATA.wards.includes(k))];
-  let anyWard = false;
-  for (const w of wardKeys) {
-    const wm = wardMap.get(w);
-    if (!wm || (wm.ass === 0 && wm.deliv === 0 && wm.issues === 0 && wm.riders.size === 0)) continue;
-    anyWard = true;
-    const tr = document.createElement("tr");
-    tr.className = "ward-row" + (state.ward === w ? " selected" : "");
-    tr.innerHTML = `
-      <td>${w}</td>
-      <td>${wm.riders.size}</td>
-      <td>${fmt(wm.ass)}</td>
-      <td class="c-green"><b>${fmt(wm.deliv)}</b></td>
-      <td>${pct(wm.deliv, wm.ass)}</td>
-      <td class="${wm.issues > 0 ? 'c-red' : ''}">${fmt(wm.issues)}</td>
-    `;
-    tr.onclick = () => {
-      state.ward = (state.ward === w) ? "" : w;
-      render();
-    };
-    wardBody.appendChild(tr);
-  }
-  if (!anyWard) {
-    wardBody.innerHTML = '<tr><td colspan="6" class="empty">Không có dữ liệu trong khoảng thời gian này</td></tr>';
-  }
-
-  document.getElementById("clearWardBtn").style.display = state.ward ? "inline-block" : "none";
-  document.getElementById("activeWardLabel").textContent = state.ward ? ("Đang lọc: " + state.ward) : "";
-
-  // Rider aggregation
-  const rMap = new Map();
-  for (const r of filtered) {
-    const [, disp, role, w, ass, hand, deliv, fail, hold, stuck] = r;
-    if (state.ward && w !== state.ward) continue;
-    if (!rMap.has(disp)) {
-      rMap.set(disp, { disp, role, w, ass: 0, hand: 0, deliv: 0, fail: 0, hold: 0, stuck: 0 });
+    if (!res.length) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div style="font-size:28px;margin-bottom:6px;">🔎</div>
+          <div>Không tìm thấy địa chỉ/tuyến khớp với <b>"${escHtml(STATE.q)}"</b>.</div>
+          <div style="font-size:12px;margin-top:6px;">Thử gõ tên đường ngắn gọn hơn (VD: <code>quang trung</code>, <code>le duc tho</code>, <code>gv</code>...).</div>
+        </div>`;
+      return;
     }
-    const rm = rMap.get(disp);
-    rm.ass += ass; rm.hand += hand; rm.deliv += deliv;
-    rm.fail += fail; rm.hold += hold; rm.stuck += stuck;
-    rm.role = role; rm.w = w;
-  }
 
-  const q = state.search.trim().toLowerCase();
-  let riders = [...rMap.values()].filter(rm => {
-    if (q && !rm.disp.toLowerCase().includes(q) && !rm.w.toLowerCase().includes(q)) return false;
-    if (state.onlyIssues && (rm.fail + rm.hold + rm.stuck) === 0) return false;
-    return true;
-  });
+    const slice = res.slice(0, STATE.limit);
+    let html = slice.map(({ item }) => {
+      const zoneHtml = item.zone
+        ? `<span class="zone-badge">🧭 ${escHtml(item.zone)}</span>`
+        : `<span class="zone-badge empty">Chưa có Zone</span>`;
+      const pupHtml = item.pup ? `<span class="pup-badge">PUP: ${escHtml(item.pup)}</span>` : "";
 
-  riders.sort((a, b) => {
-    if (state.sort === "delivered_desc") return b.deliv - a.deliv || b.ass - a.ass;
-    if (state.sort === "rate_desc") {
-      const ra = a.ass > 0 ? a.deliv / a.ass : 0;
-      const rb = b.ass > 0 ? b.deliv / b.ass : 0;
-      return rb - ra || b.deliv - a.deliv;
+      const ridersHtml = item.riders.length
+        ? item.riders.map((rd) =>
+            `<span class="rider-pill" data-rid="${escHtml(rd.id)}">🛵 [${escHtml(rd.id)}] ${escHtml(rd.name)} • ${escHtml(rd.type)}</span>`
+          ).join("")
+        : `<span class="rider-pill unassigned">⚠️ Chưa khớp Rider trong bảng tuyến</span>`;
+
+      const mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(item.addr);
+      return `
+        <div class="card">
+          <div class="card-head">${zoneHtml}${pupHtml}</div>
+          <div class="rider-list">${ridersHtml}</div>
+          <div class="addr-text">${escHtml(item.addr || "(Chưa có địa chỉ)")}</div>
+          <div class="shop-line">🏪 ${escHtml(item.shop || "Không rõ tên shop")}${item.svc ? " • " + escHtml(item.svc) : ""}</div>
+          <div class="actions">
+            <button class="act-btn" data-copy="${escHtml(item.addr)}" data-lbl="địa chỉ">📋 Copy ĐC</button>
+            ${item.pup ? `<button class="act-btn" data-copy="${escHtml(item.pup)}" data-lbl="PUP">📋 Copy PUP</button>` : ""}
+            ${item.zone ? `<button class="act-btn" data-copy="${escHtml(item.zone)}" data-lbl="Zone">📋 Copy Zone</button>` : ""}
+            <a class="act-btn" href="${mapsUrl}" target="_blank" rel="noopener">🗺️ Bản đồ</a>
+          </div>
+        </div>`;
+    }).join("");
+
+    if (res.length > STATE.limit) {
+      html += `<button class="more-btn" id="moreBtn">Xem thêm (${(res.length - STATE.limit).toLocaleString("vi-VN")} kết quả nữa)</button>`;
     }
-    if (state.sort === "issues_desc") {
-      return (b.fail + b.hold + b.stuck) - (a.fail + a.hold + a.stuck) || b.deliv - a.deliv;
-    }
-    return a.disp.localeCompare(b.disp, "vi");
-  });
+    container.innerHTML = html;
 
-  document.getElementById("riderCountLabel").textContent = riders.length;
-  const riderBody = document.getElementById("riderBody");
-  riderBody.innerHTML = "";
-  if (riders.length === 0) {
-    riderBody.innerHTML = '<tr><td colspan="9" class="empty">Không tìm thấy rider phù hợp</td></tr>';
-    return;
-  }
-  for (const rm of riders) {
-    const badgeCls = rm.role === "Pick" ? "b-pick" : (rm.role === "Mix" ? "b-mix" : "b-deli");
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td><b>${rm.disp}</b></td>
-      <td><span class="badge ${badgeCls}">${rm.role}</span></td>
-      <td>${rm.w.replace("Gò Vấp - ", "GV ").replace("Phú Nhuận - ", "PN ")}</td>
-      <td>${fmt(rm.ass)}</td>
-      <td class="c-green"><b>${fmt(rm.deliv)}</b></td>
-      <td>${pct(rm.deliv, rm.ass)}</td>
-      <td class="${rm.fail > 0 ? 'c-red' : ''}">${fmt(rm.fail)}</td>
-      <td class="${rm.hold > 0 ? 'c-amber' : ''}">${fmt(rm.hold)}</td>
-      <td class="${rm.stuck > 0 ? 'c-amber' : ''}">${fmt(rm.stuck)}</td>
-    `;
-    riderBody.appendChild(tr);
-  }
-}
-
-document.querySelectorAll("#periodPills .pill").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll("#periodPills .pill").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    applyPeriod(btn.dataset.period);
-  };
-});
-
-document.querySelectorAll("#rolePills .pill").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll("#rolePills .pill").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.role = btn.dataset.role;
-    render();
-  };
-});
-
-document.getElementById("dateFrom").onchange = e => {
-  state.dateFrom = e.target.value;
-  document.querySelectorAll("#periodPills .pill").forEach(b => b.classList.remove("active"));
-  render();
-};
-document.getElementById("dateTo").onchange = e => {
-  state.dateTo = e.target.value;
-  document.querySelectorAll("#periodPills .pill").forEach(b => b.classList.remove("active"));
-  render();
-};
-document.getElementById("searchInput").oninput = e => { state.search = e.target.value; render(); };
-document.getElementById("sortSelect").onchange = e => { state.sort = e.target.value; render(); };
-document.getElementById("onlyIssuesChk").onchange = e => { state.onlyIssues = e.target.checked; render(); };
-document.getElementById("clearWardBtn").onclick = () => { state.ward = ""; render(); };
-
-applyPeriod("day");
-
-if (true && !true) {
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  }
-  try {
-    const cachedRaw = localStorage.getItem("rider_kpi_cache_v1");
-    if (cachedRaw) {
-      const cached = JSON.parse(cachedRaw);
-      if (cached && Array.isArray(cached.rows) && cached.rows.length > 0 && (!DATA.rows || DATA.rows.length === 0)) {
-        Object.assign(DATA, cached);
-        document.getElementById("genTime").textContent = "Cập nhật (Offline): " + (DATA.generatedAt || "--");
-        document.getElementById("dateAvailCount").textContent = (DATA.dates ? DATA.dates.length : 0) + " ngày dữ liệu";
-        applyPeriod("day");
-      }
-    }
-    localStorage.setItem("rider_kpi_cache_v1", JSON.stringify(DATA));
-  } catch (e) {}
-
-  fetch("./data.json?_=" + Date.now(), { cache: "no-store" })
-    .then(res => res.ok ? res.json() : null)
-    .then(fresh => {
-      if (fresh && Array.isArray(fresh.rows)) {
-        Object.assign(DATA, fresh);
-        try { localStorage.setItem("rider_kpi_cache_v1", JSON.stringify(fresh)); } catch (e) {}
-        document.getElementById("genTime").textContent = "🟢 Đã đồng bộ: " + (DATA.generatedAt || "--");
-        document.getElementById("dateAvailCount").textContent = (DATA.dates ? DATA.dates.length : 0) + " ngày dữ liệu";
-        applyPeriod(state.period || "day");
-      }
-    })
-    .catch(() => {
-      document.getElementById("genTime").textContent = "📴 Offline • " + (DATA.generatedAt || "--");
+    container.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.onclick = () => copyText(btn.dataset.copy, btn.dataset.lbl);
     });
+    container.querySelectorAll(".rider-pill[data-rid]").forEach((pill) => {
+      pill.onclick = () => {
+        STATE.riderId = pill.dataset.rid;
+        STATE.limit = PAGE_SIZE;
+        render();
+      };
+    });
+    const moreBtn = document.getElementById("moreBtn");
+    if (moreBtn) {
+      moreBtn.onclick = () => { STATE.limit += PAGE_SIZE; render(); };
+    }
+  } else {
+    const riders = filterRiders();
+    meta.textContent = `Hiển thị ${riders.length} Rider`;
+    if (!riders.length) {
+      container.innerHTML = `<div class="empty-state">Không tìm thấy Rider phù hợp.</div>`;
+      return;
+    }
+
+    container.innerHTML = riders.map((rd) => {
+      const addrCount = INDEX.rows.filter((x) => x.riders.some((r) => r.id === rd.id)).length;
+      const zHtml = rd.zones.map((z) => `<span class="zone-tag">${escHtml(z)}</span>`).join("");
+      return `
+        <div class="card">
+          <div class="card-head">
+            <span class="rider-pill" style="cursor:default">🛵 [${escHtml(rd.id)}] ${escHtml(rd.name)}</span>
+            <span class="pup-badge">${escHtml(rd.type)} • ${escHtml(rd.ward)}</span>
+          </div>
+          <div class="zone-tags">${zHtml || '<span class="zone-tag">Chưa có Zone</span>'}</div>
+          <div class="actions" style="margin-top:10px">
+            <button class="act-btn" data-view-rid="${escHtml(rd.id)}">📍 Xem ${addrCount} địa chỉ của Rider này</button>
+          </div>
+        </div>`;
+    }).join("");
+
+    container.querySelectorAll("[data-view-rid]").forEach((btn) => {
+      btn.onclick = () => {
+        STATE.riderId = btn.dataset.viewRid;
+        STATE.tab = "addr";
+        STATE.limit = PAGE_SIZE;
+        updateTabs();
+        render();
+      };
+    });
+  }
 }
 
-if (true) {
+function updateTabs() {
+  document.getElementById("tabAddr").classList.toggle("active", STATE.tab === "addr");
+  document.getElementById("tabRider").classList.toggle("active", STATE.tab === "rider");
+}
+
+async function syncFromServer(isManual = false) {
+  const btn = document.getElementById("syncBtn");
+  const statusEl = document.getElementById("syncStatus");
+  btn.disabled = true;
+  btn.textContent = "⏳ Đang tải...";
+
+  try {
+    const res = await fetch("./data.json?_=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const fresh = await res.json();
+    if (fresh && (Array.isArray(fresh.rows) || Array.isArray(fresh.riders))) {
+      DATA = fresh;
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(fresh)); } catch (e) {}
+      buildIndex(DATA);
+      render();
+      statusEl.textContent = "🟢 Đã đồng bộ: " + (DATA.generatedAt || "--");
+      if (isManual) showToast(`✅ Đã đồng bộ ${INDEX.rows.length} địa chỉ!`);
+    }
+  } catch (e) {
+    statusEl.textContent = "📴 Offline • " + (DATA.generatedAt || "Chưa có dữ liệu");
+    if (isManual) showToast("⚠️ Không có mạng, đang dùng dữ liệu Offline");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔄 Đồng bộ";
+  }
+}
+
+function init() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
-  const overlay = document.createElement("div");
-  overlay.id = "lockOverlay";
-  overlay.style.cssText = "position:fixed;inset:0;background:rgba(244,246,249,0.98);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;";
-  overlay.innerHTML = `
-    <div style="width:100%;max-width:360px;background:#fff;border-radius:16px;padding:22px 18px;box-shadow:0 8px 30px rgba(0,0,0,0.12);border:1px solid #e5e7eb;text-align:center;">
-      <div style="font-size:34px;margin-bottom:6px;">🔒</div>
-      <h2 style="margin:0 0 6px;font-size:18px;color:#1f2937;">Rider KPI Bảo Mật</h2>
-      <p style="margin:0 0 14px;font-size:12.5px;color:#6b7280;">Dữ liệu được mã hóa AES-256. Nhập mật khẩu của bạn để mở xem báo cáo.</p>
-      <input type="password" id="unlockPwdInput" placeholder="Nhập mật khẩu..." style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px;font-size:15px;margin-bottom:10px;">
-      <label style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;color:#4b5563;margin-bottom:12px;cursor:pointer;">
-        <input type="checkbox" id="rememberPwdChk" checked> Nhớ mật khẩu trên máy này
-      </label>
-      <button id="unlockBtn" style="width:100%;padding:11px;border:none;border-radius:10px;background:#ee4d2d;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">🔓 Mở Khóa</button>
-      <div id="unlockErr" style="color:#dc2626;font-size:12.5px;margin-top:10px;min-height:18px;"></div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-
-  const lockBtn = document.createElement("button");
-  lockBtn.textContent = "🔒 Khóa";
-  lockBtn.style.cssText = "background:rgba(255,255,255,0.22);border:none;color:#fff;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;cursor:pointer;margin-left:6px;";
-  lockBtn.onclick = () => {
-    try { localStorage.removeItem("rider_kpi_pwd_v1"); } catch (e) {}
-    overlay.style.display = "flex";
-    document.getElementById("unlockPwdInput").value = "";
-    document.getElementById("unlockErr").textContent = "";
-  };
-  document.getElementById("topRangeBadge").parentElement.appendChild(lockBtn);
-
-  const b64ToBytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  async function decryptEnvelope(env, pwd) {
-    const enc = new TextEncoder();
-    const baseKey = await crypto.subtle.importKey("raw", enc.encode(pwd), "PBKDF2", false, ["deriveKey"]);
-    const aesKey = await crypto.subtle.deriveKey(
-      { name: "PBKDF2", salt: b64ToBytes(env.salt), iterations: env.iter || 200000, hash: "SHA-256" },
-      baseKey,
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["decrypt"]
-    );
-    const plainBuf = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: b64ToBytes(env.iv) },
-      aesKey,
-      b64ToBytes(env.ct)
-    );
-    return JSON.parse(new TextDecoder().decode(plainBuf));
-  }
-
-  let cachedEnv = null;
-  try {
-    const rawEnv = localStorage.getItem("rider_kpi_enc_v1");
-    if (rawEnv) cachedEnv = JSON.parse(rawEnv);
-  } catch (e) {}
-
-  async function loadEnvelope() {
-    try {
-      const res = await fetch("./data.enc.json?_=" + Date.now(), { cache: "no-store" });
-      if (res.ok) {
-        const freshEnv = await res.json();
-        cachedEnv = freshEnv;
-        try { localStorage.setItem("rider_kpi_enc_v1", JSON.stringify(freshEnv)); } catch (e) {}
-        return { env: freshEnv, offline: false };
-      }
-    } catch (e) {}
-    if (cachedEnv) return { env: cachedEnv, offline: true };
-    throw new Error("Không tải được dữ liệu mã hóa (kiểm tra mạng hoặc đợi GitHub Pages cập nhật 1 phút).");
-  }
-
-  async function tryUnlock(pwd) {
-    const errEl = document.getElementById("unlockErr");
-    errEl.textContent = "⏳ Đang giải mã...";
-    try {
-      const { env, offline } = await loadEnvelope();
-      const fresh = await decryptEnvelope(env, pwd);
-      if (document.getElementById("rememberPwdChk").checked) {
-        try { localStorage.setItem("rider_kpi_pwd_v1", pwd); } catch (e) {}
-      }
-      Object.assign(DATA, fresh);
-      document.getElementById("genTime").textContent = (offline ? "📴 Offline • " : "🟢 Đã đồng bộ: ") + (DATA.generatedAt || "--");
-      document.getElementById("dateAvailCount").textContent = (DATA.dates ? DATA.dates.length : 0) + " ngày dữ liệu";
-      overlay.style.display = "none";
-      errEl.textContent = "";
-      applyPeriod(state.period || "day");
-    } catch (err) {
-      errEl.textContent = err && err.name === "OperationError"
-        ? "❌ Sai mật khẩu rồi, bạn kiểm tra lại nhé!"
-        : ("❌ " + (err.message || "Lỗi giải mã"));
-    }
-  }
-
-  document.getElementById("unlockBtn").onclick = () => {
-    const p = document.getElementById("unlockPwdInput").value;
-    if (!p) { document.getElementById("unlockErr").textContent = "Vui lòng nhập mật khẩu"; return; }
-    tryUnlock(p);
-  };
-  document.getElementById("unlockPwdInput").onkeydown = e => {
-    if (e.key === "Enter") document.getElementById("unlockBtn").click();
-  };
 
   try {
-    const savedPwd = localStorage.getItem("rider_kpi_pwd_v1");
-    if (savedPwd) {
-      document.getElementById("unlockPwdInput").value = savedPwd;
-      tryUnlock(savedPwd);
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (raw) {
+      const cached = JSON.parse(raw);
+      if (cached && (Array.isArray(cached.rows) || Array.isArray(cached.riders))) {
+        DATA = cached;
+        buildIndex(DATA);
+        render();
+        document.getElementById("syncStatus").textContent = "📦 Offline • " + (DATA.generatedAt || "--");
+      }
     }
   } catch (e) {}
+
+  const qInput = document.getElementById("qInput");
+  const clearBtn = document.getElementById("clearBtn");
+  let debTimer = null;
+  qInput.addEventListener("input", () => {
+    clearBtn.classList.toggle("show", qInput.value.length > 0);
+    clearTimeout(debTimer);
+    debTimer = setTimeout(() => {
+      STATE.q = qInput.value;
+      STATE.limit = PAGE_SIZE;
+      render();
+    }, 120);
+  });
+  clearBtn.onclick = () => {
+    qInput.value = "";
+    clearBtn.classList.remove("show");
+    STATE.q = "";
+    STATE.limit = PAGE_SIZE;
+    render();
+    qInput.focus();
+  };
+
+  document.getElementById("tabAddr").onclick = () => { STATE.tab = "addr"; STATE.limit = PAGE_SIZE; updateTabs(); render(); };
+  document.getElementById("tabRider").onclick = () => { STATE.tab = "rider"; updateTabs(); render(); };
+  document.getElementById("filterReset").onclick = () => { STATE.riderId = ""; STATE.limit = PAGE_SIZE; render(); };
+  document.getElementById("syncBtn").onclick = () => syncFromServer(true);
+
+  syncFromServer(false);
 }
+
+init();
 </script>
 </body>
 </html>

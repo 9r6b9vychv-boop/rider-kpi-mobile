@@ -1,5 +1,5 @@
-const CACHE_NAME = "rider-kpi-cloud-v1";
-const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./data.enc.json"];
+const CACHE_NAME = "rider-route-pwa-v1";
+const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./data.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -19,15 +19,17 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (url.pathname.endsWith("/data.enc.json") || url.pathname.endsWith("data.enc.json")) {
+  if (url.pathname.endsWith("/data.json") || url.pathname.endsWith("data.json")) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put("./data.enc.json", clone)).catch(() => {});
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put("./data.json", clone)).catch(() => {});
+          }
           return res;
         })
-        .catch(() => caches.match("./data.enc.json"))
+        .catch(() => caches.match("./data.json"))
     );
     return;
   }

@@ -645,6 +645,7 @@ function buildIndex(data) {
     }
 
     const riderText = matchedRiders.map((rd) => `${rd.id} ${rd.name} ${rd.ward}`).join(" ");
+    const normStr = normText([pup, shop, addr, zone, riderText].join(" "));
     return {
       pup,
       pupUpper: pup.toUpperCase(),
@@ -654,7 +655,8 @@ function buildIndex(data) {
       zone,
       zoneUpper: zone.toUpperCase(),
       riders: matchedRiders,
-      norm: normText([pup, shop, addr, zone, riderText].join(" ")),
+      norm: normStr,
+      words: new Set(normStr.split(" ")),
       normAddr: normText(addr)
     };
   });
@@ -734,18 +736,21 @@ function filterAndScoreAddresses() {
 
     let matched = 0;
     let numMatched = 0;
+    const isLongQuery = useTokens.length > 4;
     for (const t of useTokens) {
-      if (t.length < 2 && !/^\d+$/.test(t)) continue;
-      if (item.norm.includes(t)) {
+      const isNum = /^\d+$/.test(t);
+      if (isLongQuery && !isNum && t.length < 3) continue;
+      const hit = t.length <= 3 ? item.words.has(t) : item.norm.includes(t);
+      if (hit) {
         matched++;
-        if (/^\d+$/.test(t)) numMatched++;
+        if (isNum) numMatched++;
       }
     }
 
-    // Short typed query (<= 4 words): require all tokens; long pasted/OCR text: require >= 2 meaningful tokens
-    const minReq = useTokens.length <= 4 ? useTokens.length : 2;
+    // Short typed query (<= 4 words): require all tokens; long pasted/OCR text: require >= 2 real tokens
+    const minReq = isLongQuery ? 2 : useTokens.length;
     if (matched >= minReq) {
-      let score = matched * 12 + numMatched * 15;
+      let score = matched * 15 + numMatched * 25;
       if (matched === useTokens.length) score += 60;
       if (item.normAddr.includes(normText(qRaw))) score += 50;
       results.push({ item, score });
@@ -1004,7 +1009,7 @@ function enhanceCanvasForOcr(canvas) {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const d = img.data;
-  const contrast = 1.45;
+  const contrast = 1.25;
   const intercept = 128 * (1 - contrast);
   for (let i = 0; i < d.length; i += 4) {
     const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
